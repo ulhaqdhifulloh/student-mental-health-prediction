@@ -14,10 +14,12 @@ def load_model():
         model = joblib.load("best_classification_model_v2.joblib")
         return model
     except FileNotFoundError:
-        st.error("Error: File model tidak ditemukan.")
+        st.error("❌ Error: File model tidak ditemukan. Pastikan file 'best_classification_model_v2.joblib' ada di repository.")
+        st.info("📁 File yang dibutuhkan: best_classification_model_v2.joblib")
         st.stop()
     except Exception as e:
-        st.error(f"Error saat memuat model: {e}")
+        st.error(f"❌ Error saat memuat model: {str(e)}")
+        st.info("🔧 Silakan hubungi developer untuk mengatasi masalah ini.")
         st.stop()
 
 # Initialize scaler for CGPA normalization
@@ -28,8 +30,14 @@ def init_scaler():
     scaler.fit(dummy_data[['cgpa']])
     return scaler
 
-model = load_model()
-scaler = init_scaler()
+# Initialize model and scaler with error handling
+try:
+    model = load_model()
+    scaler = init_scaler()
+    st.success("✅ Model berhasil dimuat!")
+except Exception as e:
+    st.error(f"❌ Gagal menginisialisasi aplikasi: {str(e)}")
+    st.stop()
 
 # Model features
 expected_features = ['gender', 'cgpa', 'marital_status', 'anxiety', 'panic_attack', 'course_Other']
@@ -61,6 +69,15 @@ st.set_page_config(
 )
 
 st.title("🧠 Deteksi Risiko Depresi Mahasiswa")
+
+# Debug info (remove in production)
+if st.checkbox("🔧 Show Debug Info"):
+    import os
+    st.write("📁 Current working directory:", os.getcwd())
+    st.write("📄 Files in directory:", os.listdir("."))
+    st.write("🤖 Model type:", type(model).__name__)
+    st.write("📊 Expected features:", expected_features)
+
 st.markdown("---")
 
 # Create horizontal layout using columns
@@ -92,24 +109,29 @@ with col2:
     st.subheader("🎯 Hasil Prediksi")
     
     if st.button("🔍 Prediksi Risiko Depresi", type="primary", use_container_width=True):
-        # Process input and make prediction
-        input_df_processed = preprocess_input(gender, course, year_of_study, cgpa_input, marital_status, anxiety, panic_attack)
-        
-        prediction = model.predict(input_df_processed)
-        prediction_proba = model.predict_proba(input_df_processed)[:, 1]
-        
-        # Display results with better formatting
-        if prediction[0] == 1:
-            st.error("⚠️ **Berisiko Mengalami Depresi**")
-            st.metric("Probabilitas Depresi", f"{prediction_proba[0]:.1%}")
-        else:
-            st.success("✅ **Tidak Berisiko Mengalami Depresi**")
-            st.metric("Probabilitas Depresi", f"{prediction_proba[0]:.1%}")
-        
-        # Progress bar for visual representation
-        st.progress(prediction_proba[0])
-        
-        st.info("💡 **Catatan:** Ini adalah prediksi berdasarkan model machine learning dan bukan diagnosis medis resmi.")
+        try:
+            # Process input and make prediction
+            input_df_processed = preprocess_input(gender, course, year_of_study, cgpa_input, marital_status, anxiety, panic_attack)
+            
+            prediction = model.predict(input_df_processed)
+            prediction_proba = model.predict_proba(input_df_processed)[:, 1]
+            
+            # Display results with better formatting
+            if prediction[0] == 1:
+                st.error("⚠️ **Berisiko Mengalami Depresi**")
+                st.metric("Probabilitas Depresi", f"{prediction_proba[0]:.1%}")
+            else:
+                st.success("✅ **Tidak Berisiko Mengalami Depresi**")
+                st.metric("Probabilitas Depresi", f"{prediction_proba[0]:.1%}")
+            
+            # Progress bar for visual representation
+            st.progress(prediction_proba[0])
+            
+            st.info("💡 **Catatan:** Ini adalah prediksi berdasarkan model machine learning dan bukan diagnosis medis resmi.")
+            
+        except Exception as e:
+            st.error(f"❌ Error saat melakukan prediksi: {str(e)}")
+            st.info("🔧 Silakan coba lagi atau hubungi developer.")
     
     # Add information box
     with st.expander("ℹ️ Informasi Model"):
